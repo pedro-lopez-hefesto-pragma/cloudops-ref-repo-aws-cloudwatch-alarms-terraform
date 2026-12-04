@@ -11,12 +11,14 @@ resource "aws_cloudwatch_metric_alarm" "alarm" {
   comparison_operator = each.value.comparison_operator
   evaluation_periods  = each.value.evaluation_periods
 
-  # Parámetros opcionales para alarmas simples
+  # Parámetros opcionales para alarmas simples.
+  # El provider AWS no admite metric_name/namespace/period/statistic/dimensions junto con
+  # metric_query, por eso se envían como null cuando la alarma usa metric_queries.
   threshold   = each.value.threshold
-  metric_name = each.value.metric_name
-  namespace   = each.value.namespace
-  period      = each.value.period
-  statistic   = each.value.statistic
+  metric_name = length(each.value.metric_queries) > 0 ? null : each.value.metric_name
+  namespace   = length(each.value.metric_queries) > 0 ? null : each.value.namespace
+  period      = length(each.value.metric_queries) > 0 ? null : each.value.period
+  statistic   = length(each.value.metric_queries) > 0 ? null : each.value.statistic
 
   # Configuración adicional
   datapoints_to_alarm = each.value.datapoints_to_alarm
@@ -29,7 +31,7 @@ resource "aws_cloudwatch_metric_alarm" "alarm" {
   insufficient_data_actions = each.value.insufficient_data_actions
 
   # Dimensiones
-  dimensions = each.value.dimensions
+  dimensions = length(each.value.metric_queries) > 0 ? null : each.value.dimensions
 
   # Metric queries para alarmas complejas
   dynamic "metric_query" {
