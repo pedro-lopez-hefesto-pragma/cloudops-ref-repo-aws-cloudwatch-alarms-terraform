@@ -38,6 +38,7 @@ variable "environment" {
 variable "alarm_config" {
   description = "Configuración de alarmas de CloudWatch"
   type = map(object({
+    alarm_name_override       = optional(string, "")
     alarm_description         = string
     comparison_operator       = string
     evaluation_periods        = number
@@ -68,6 +69,14 @@ variable "alarm_config" {
       }))
     })), [])
   }))
+
+  validation {
+    condition = alltrue([
+      for alarm_key, alarm in var.alarm_config :
+      alarm.alarm_name_override == "" || length(alarm.alarm_name_override) <= 255
+    ])
+    error_message = "alarm_name_override debe tener máximo 255 caracteres (límite de CloudWatch para el nombre de una alarma)."
+  }
 
   validation {
     condition = alltrue([
