@@ -24,7 +24,7 @@ Si una alarma ya existe con otro nombre y se quiere adoptar sin recrearla (conse
 
 | Requisito | Versión |
 |-----------|---------|
-| Terraform | `>= 1.3.0` |
+| Terraform | `>= 1.3.5` |
 | AWS Provider | `>= 4.31.0` |
 
 El módulo requiere un **provider alias** `aws.project`:
@@ -55,7 +55,7 @@ Cada entrada del mapa `alarm_config` acepta:
 
 | Atributo | Tipo | Default | Requerido | Descripción |
 |----------|------|---------|-----------|-------------|
-| `alarm_name_override` | `string` | `""` | No | Nombre físico exacto de la alarma. Si se omite (o es `""`/`null`), se usa `{client}-{project}-{environment}-cw-alarm-{key}`. Máx 255 caracteres |
+| `alarm_name_override` | `string` | `""` | No | Nombre físico exacto de la alarma. Si se omite (o es `""`/`null`), se usa `{client}-{project}-{environment}-cw-alarm-{key}`. Máx 255 caracteres. Dos alarmas no pueden resolver al mismo nombre |
 | `alarm_description` | `string` | — | **Sí** | Descripción de la alarma |
 | `comparison_operator` | `string` | — | **Sí** | Operador de comparación (ver valores válidos abajo) |
 | `evaluation_periods` | `number` | — | **Sí** | Períodos de evaluación |
@@ -332,7 +332,8 @@ alarm_config = {
 
 > **Ventaja:** Detecta automáticamente nuevos recursos con el tag sin necesidad de re-apply.
 > **Consideración:** La alarma es una sola para todo el grupo (no individual por recurso). Se activa si **cualquiera** de los recursos supera el umbral.
-> **Importante:** Cuando se usan `metric_queries`, el módulo no envía `metric_name`, `namespace`, `period`, `statistic` ni `dimensions` al recurso (el provider AWS los rechaza junto con `metric_query`), aunque estén definidos en la entrada.
+> **Importante:** Cuando se usan `metric_queries`, no se pueden informar `metric_name`, `namespace`, `period`, `statistic` ni `dimensions` (no vacío) en la alarma: el provider AWS los rechaza junto con `metric_query` y el módulo lo valida. La métrica va dentro de cada `metric_queries[*].metric`.
+> **Atención:** CloudWatch no admite alarmas sobre expresiones `SEARCH`; este ejemplo sirve para graficar en dashboards, no para una alarma. Para alarmas con varias métricas use metric math sobre métricas explícitas (ver el ejemplo de metric math más abajo).
 
 #### ¿Cuál opción elegir?
 
