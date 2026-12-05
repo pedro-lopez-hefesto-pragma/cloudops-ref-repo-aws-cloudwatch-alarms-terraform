@@ -1,6 +1,6 @@
 ###########################################################
 # Retrocompatibilidad: configuración que NO usa lo nuevo
-# (sin alarm_name_override, alarmas simples y con metric_queries).
+# (sin alarm_name_override; alarmas simples).
 # Los valores esperados son literales calculados a partir del código
 # de v1.0.0; la misma prueba debe pasar en v1.0.0 y en esta rama.
 ###########################################################
@@ -10,8 +10,8 @@ mock_provider "aws" {
 }
 
 variables {
-  client      = "dtl"
-  project     = "vin"
+  client      = "acme"
+  project     = "demo"
   environment = "dev"
 
   alarm_config = {
@@ -55,17 +55,17 @@ run "nombres_claves_y_atributos_simples" {
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.alarm["ec2-web01-high-cpu"].alarm_name == "dtl-vin-dev-cw-alarm-ec2-web01-high-cpu"
+    condition     = aws_cloudwatch_metric_alarm.alarm["ec2-web01-high-cpu"].alarm_name == "acme-demo-dev-cw-alarm-ec2-web01-high-cpu"
     error_message = "Nombre físico distinto al de v1.0.0"
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.alarm["sin-dimensiones"].alarm_name == "dtl-vin-dev-cw-alarm-sin-dimensiones"
+    condition     = aws_cloudwatch_metric_alarm.alarm["sin-dimensiones"].alarm_name == "acme-demo-dev-cw-alarm-sin-dimensiones"
     error_message = "Nombre físico distinto al de v1.0.0"
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.alarm["ec2-web01-high-cpu"].tags["Name"] == "dtl-vin-dev-cw-alarm-ec2-web01-high-cpu"
+    condition     = aws_cloudwatch_metric_alarm.alarm["ec2-web01-high-cpu"].tags["Name"] == "acme-demo-dev-cw-alarm-ec2-web01-high-cpu"
     error_message = "El tag Name debe ser igual al nombre"
   }
 

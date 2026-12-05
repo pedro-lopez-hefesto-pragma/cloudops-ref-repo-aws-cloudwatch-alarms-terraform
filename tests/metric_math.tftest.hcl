@@ -10,8 +10,8 @@ mock_provider "aws" {
 }
 
 variables {
-  client      = "dtl"
-  project     = "vin"
+  client      = "acme"
+  project     = "demo"
   environment = "dev"
 
   alarm_config = {
@@ -103,4 +103,199 @@ run "metric_math_no_envia_atributos_de_metrica_simple" {
     condition     = aws_cloudwatch_metric_alarm.alarm["simple"].dimensions == tomap({ FunctionName = "fn" })
     error_message = "Una alarma simple del mismo mapa no debe verse afectada"
   }
+}
+
+run "metric_queries_con_metric_name_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "k" = {
+        alarm_description   = "metric_queries junto con metric_name"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        metric_name         = "X"
+        metric_queries = [
+          {
+            id          = "e1"
+            expression  = "SUM(METRICS())"
+            return_data = true
+          },
+          {
+            id          = "m1"
+            return_data = false
+            metric = {
+              metric_name = "Errors"
+              namespace   = "AWS/Lambda"
+              period      = 60
+              stat        = "Sum"
+            }
+          }
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.alarm_config]
+}
+
+run "metric_queries_con_namespace_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "k" = {
+        alarm_description   = "metric_queries junto con namespace"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        namespace           = "Y"
+        metric_queries = [
+          {
+            id          = "e1"
+            expression  = "SUM(METRICS())"
+            return_data = true
+          },
+          {
+            id          = "m1"
+            return_data = false
+            metric = {
+              metric_name = "Errors"
+              namespace   = "AWS/Lambda"
+              period      = 60
+              stat        = "Sum"
+            }
+          }
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.alarm_config]
+}
+
+run "metric_queries_con_period_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "k" = {
+        alarm_description   = "metric_queries junto con period"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        period              = 60
+        metric_queries = [
+          {
+            id          = "e1"
+            expression  = "SUM(METRICS())"
+            return_data = true
+          },
+          {
+            id          = "m1"
+            return_data = false
+            metric = {
+              metric_name = "Errors"
+              namespace   = "AWS/Lambda"
+              period      = 60
+              stat        = "Sum"
+            }
+          }
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.alarm_config]
+}
+
+run "metric_queries_con_statistic_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "k" = {
+        alarm_description   = "metric_queries junto con statistic"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        statistic           = "Sum"
+        metric_queries = [
+          {
+            id          = "e1"
+            expression  = "SUM(METRICS())"
+            return_data = true
+          },
+          {
+            id          = "m1"
+            return_data = false
+            metric = {
+              metric_name = "Errors"
+              namespace   = "AWS/Lambda"
+              period      = 60
+              stat        = "Sum"
+            }
+          }
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.alarm_config]
+}
+
+run "metric_queries_con_dimensions_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "k" = {
+        alarm_description   = "metric_queries junto con dimensions"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        dimensions          = { A = "b" }
+        metric_queries = [
+          {
+            id          = "e1"
+            expression  = "SUM(METRICS())"
+            return_data = true
+          },
+          {
+            id          = "m1"
+            return_data = false
+            metric = {
+              metric_name = "Errors"
+              namespace   = "AWS/Lambda"
+              period      = 60
+              stat        = "Sum"
+            }
+          }
+        ]
+      }
+    }
+  }
+
+  expect_failures = [var.alarm_config]
 }

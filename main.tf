@@ -11,14 +11,12 @@ resource "aws_cloudwatch_metric_alarm" "alarm" {
   comparison_operator = each.value.comparison_operator
   evaluation_periods  = each.value.evaluation_periods
 
-  # Parámetros opcionales para alarmas simples.
-  # El provider AWS no admite metric_name/namespace/period/statistic/dimensions junto con
-  # metric_query, por eso se envían como null cuando la alarma usa metric_queries.
+  # Parámetros opcionales para alarmas simples
   threshold   = each.value.threshold
-  metric_name = length(each.value.metric_queries) > 0 ? null : each.value.metric_name
-  namespace   = length(each.value.metric_queries) > 0 ? null : each.value.namespace
-  period      = length(each.value.metric_queries) > 0 ? null : each.value.period
-  statistic   = length(each.value.metric_queries) > 0 ? null : each.value.statistic
+  metric_name = each.value.metric_name
+  namespace   = each.value.namespace
+  period      = each.value.period
+  statistic   = each.value.statistic
 
   # Configuración adicional
   datapoints_to_alarm = each.value.datapoints_to_alarm
@@ -30,7 +28,9 @@ resource "aws_cloudwatch_metric_alarm" "alarm" {
   ok_actions                = each.value.ok_actions
   insufficient_data_actions = each.value.insufficient_data_actions
 
-  # Dimensiones
+  # Dimensiones. El provider AWS no admite dimensions junto con metric_query y el
+  # optional(map(string), {}) la convierte en {} aunque no se informe: se envía null con metric_queries.
+  # (metric_name/namespace/period/statistic ya se rechazan en la validación de alarm_config.)
   dimensions = length(each.value.metric_queries) > 0 ? null : each.value.dimensions
 
   # Metric queries para alarmas complejas
@@ -52,6 +52,13 @@ resource "aws_cloudwatch_metric_alarm" "alarm" {
           dimensions  = metric.value.dimensions
         }
       }
+    }
+  }
+
+  lifecycle {
+    precondition {
+      condition     = length(distinct(values(local.alarm_names))) == length(local.alarm_names)
+      error_message = "Dos alarmas resuelven al mismo nombre físico (revisar alarm_name_override)."
     }
   }
 

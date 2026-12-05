@@ -8,8 +8,8 @@ mock_provider "aws" {
 }
 
 variables {
-  client      = "dtl"
-  project     = "vin"
+  client      = "acme"
+  project     = "demo"
   environment = "dev"
 
   alarm_config = {
@@ -55,12 +55,12 @@ run "override_define_nombre_y_tag_name" {
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.alarm["sin-override"].alarm_name == "dtl-vin-dev-cw-alarm-sin-override"
+    condition     = aws_cloudwatch_metric_alarm.alarm["sin-override"].alarm_name == "acme-demo-dev-cw-alarm-sin-override"
     error_message = "Sin override el nombre debe ser el estándar"
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.alarm["sin-override"].tags["Name"] == "dtl-vin-dev-cw-alarm-sin-override"
+    condition     = aws_cloudwatch_metric_alarm.alarm["sin-override"].tags["Name"] == "acme-demo-dev-cw-alarm-sin-override"
     error_message = "Sin override el tag Name debe ser el nombre estándar"
   }
 
@@ -94,7 +94,7 @@ run "override_con_null_usa_nombre_estandar" {
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.alarm["k"].alarm_name == "dtl-vin-dev-cw-alarm-k"
+    condition     = aws_cloudwatch_metric_alarm.alarm["k"].alarm_name == "acme-demo-dev-cw-alarm-k"
     error_message = "alarm_name_override = null equivale a no definirlo"
   }
 }
@@ -123,4 +123,107 @@ run "override_demasiado_largo_falla" {
   }
 
   expect_failures = [var.alarm_config]
+}
+
+run "override_de_255_caracteres_es_valido" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "k" = {
+        alarm_name_override = join("", [for i in range(255) : "a"])
+        alarm_description   = "alarma"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        metric_name         = "Errors"
+        namespace           = "AWS/Lambda"
+        period              = 60
+        statistic           = "Sum"
+      }
+    }
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.alarm["k"].alarm_name) == 255
+    error_message = "Un override de exactamente 255 caracteres debe aceptarse"
+  }
+}
+
+run "dos_alarmas_con_el_mismo_override_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "a" = {
+        alarm_name_override = "nombre-repetido"
+        alarm_description   = "alarma"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        metric_name         = "Errors"
+        namespace           = "AWS/Lambda"
+        period              = 60
+        statistic           = "Sum"
+      }
+      "b" = {
+        alarm_name_override = "nombre-repetido"
+        alarm_description   = "alarma"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        metric_name         = "Errors"
+        namespace           = "AWS/Lambda"
+        period              = 60
+        statistic           = "Sum"
+      }
+    }
+  }
+
+  expect_failures = [aws_cloudwatch_metric_alarm.alarm]
+}
+
+run "override_igual_al_nombre_estandar_de_otra_alarma_falla" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    alarm_config = {
+      "a" = {
+        alarm_name_override = "acme-demo-dev-cw-alarm-b"
+        alarm_description   = "alarma"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        metric_name         = "Errors"
+        namespace           = "AWS/Lambda"
+        period              = 60
+        statistic           = "Sum"
+      }
+      "b" = {
+        alarm_name_override = ""
+        alarm_description   = "alarma"
+        comparison_operator = "GreaterThanThreshold"
+        evaluation_periods  = 1
+        threshold           = 1
+        metric_name         = "Errors"
+        namespace           = "AWS/Lambda"
+        period              = 60
+        statistic           = "Sum"
+      }
+    }
+  }
+
+  expect_failures = [aws_cloudwatch_metric_alarm.alarm]
 }

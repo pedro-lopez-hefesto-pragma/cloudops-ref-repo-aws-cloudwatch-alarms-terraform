@@ -78,6 +78,22 @@ variable "alarm_config" {
     error_message = "alarm_name_override debe tener máximo 255 caracteres (límite de CloudWatch para el nombre de una alarma)."
   }
 
+  # Con metric_queries el provider AWS rechaza metric_name/namespace/period/statistic/dimensions.
+  # dimensions solo se rechaza si no está vacío: su default {} no distingue "no informado".
+  validation {
+    condition = alltrue([
+      for alarm_key, alarm in var.alarm_config :
+      length(alarm.metric_queries) == 0 || (
+        alarm.metric_name == null &&
+        alarm.namespace == null &&
+        alarm.period == null &&
+        alarm.statistic == null &&
+        length(alarm.dimensions) == 0
+      )
+    ])
+    error_message = "Una alarma con metric_queries no admite metric_name, namespace, period, statistic ni dimensions (el provider AWS los rechaza junto con metric_query): la métrica va dentro de cada metric_queries[*].metric."
+  }
+
   validation {
     condition = alltrue([
       for alarm_key, alarm in var.alarm_config :
